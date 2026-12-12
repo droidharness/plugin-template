@@ -15,9 +15,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -28,8 +28,8 @@ jobs:
       - name: 构建 + 自检
         run: npm run check
 
-      - name: 留档（dist 里的制品、manifest、未签名清单）
-        uses: actions/upload-artifact@v4
+      - name: 留档（制品、manifest、未签名清单）
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/

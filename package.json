@@ -1,0 +1,16 @@
+{
+  "name": "my-droidharness-source",
+  "private": true,
+  "description": "一个 DroidHarness 订阅源：只写插件代码，清单与制品全部自动生成",
+  "type": "module",
+  "scripts": {
+    "new": "bash scripts/new-plugin.sh",
+    "build": "bash scripts/build.sh",
+    "check": "bash scripts/build.sh && node scripts/check.mjs",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "yaml": "2.9.1"
+  }
+}

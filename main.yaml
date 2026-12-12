@@ -1,0 +1,60 @@
+# 源配置。这是整份清单里唯一需要手写的文件。
+#
+#   source:  你写（源的身份证 + 默认运行时）
+#   skills:  构建自动生成，不要手改
+#
+# 生成物：
+#   dist/artifacts/<命名空间>-<插件名>-<版本>.zip   一个插件一个制品
+#   dist/source.json                                订阅源清单（签名的）
+#   dist/source-public.pem                          公示用公钥
+#   dist/<插件名>/{SKILL.md,main.js,manifest.json}  制品内容（也用于随客户端打包）
+
+source:
+  # 全局唯一，绑定公钥。换了公钥就是换了一个源，除非按手册走密钥轮换。
+  id: youralias
+  name: 我的插件源
+  desc: 一句话介绍这个源是干什么的。
+  version: 0.1.0 # 也被当作插件的默认版本（CI 里会用 tag 覆盖）
+  author: yourname
+  license: MIT
+
+  # 放 zip 的目录。默认值是 GitHub Releases：
+  #   https://github.com/<你>/<仓库>/releases/download/<tag>
+  # 自己托管就写成 https://your.host/pkgs
+  base_url: https://example.invalid/pkgs
+
+  # 你拥有的命名空间（插件 id 的前缀）。不在这个列表里构建会直接失败。
+  namespaces: [ youralias ]
+
+  # 包的默认运行时。引擎是可执行内容，只能随客户端发布，这里只声明"要什么"。
+  runtime:
+    engine: quickjs
+    abi: 1
+    version: ">=0.10.1"
+    mediation: in-process # 编在客户端进程里，没有 seccomp / Landlock 那层
+    min_client: 1.0.0
+
+skills:
+  - id: youralias/hello
+    version: 0.1.0
+    name: 示例插件
+    description: 把输入的文本套进一句问候，演示 meta 与 run 的最小写法。
+    kind: plugin
+    packaging: bundle
+    engine:
+      name: quickjs
+      version: ">=0.10.1"
+      abi: 1
+      features: []
+    mediation: in-process
+    min_client: 1.0.0
+    package_sha256: 3483273a9ff259c662b8c699ade25bb865a4e48faac4eabcc9d5f8fdd90a1b13
+    size: 2235
+    files:
+      - path: SKILL.md
+        sha256: ccb7b8b90375602b717eb258c42db90390ba386090718872b9f0960fa02f78b2
+        size: 700
+      - path: main.js
+        sha256: e6ebfa39824a2d952a25258b2d3429cf001dbe5c88b4794dc745b1f9da4938c2
+        size: 1231
+    url: https://example.invalid/pkgs/youralias-hello-0.1.0.zip

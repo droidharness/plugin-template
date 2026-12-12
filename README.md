@@ -53,14 +53,14 @@ git tag v0.1.0 && git push origin v0.1.0
 tag 决定版本号，提交时间决定时间戳，所以同样的代码打出来的制品字节一致——
 协议要求同一 `(id, version)` 内容不可变，字节飘一次整个源会被标风险。
 
-本地发一次：
+本地发一次（制品地址不用填，打了 tag 就自动指向这次 Release 的资产地址）：
 
 ```sh
-SOURCE_KEY=./source-private.pem SOURCE_BASE_URL=https://your.host/pkgs npm run build
+SOURCE_KEY=./source-private.pem npm run build
 ```
 
-把 `dist/artifacts/*.zip`、`dist/source.json`、`dist/source-public.pem` 传到
-`base_url` 指的位置即可。用户订阅时核对的就是 `source.json` 里的
+把 `dist/artifacts/*.zip`、`dist/source.json`、`dist/source-public.pem` 传到清单里 url
+指向的位置即可。用户订阅时核对的就是 `source.json` 里的
 `key_fingerprint`（= 公钥 DER 的 SHA-256）。
 
 ---

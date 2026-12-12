@@ -17,13 +17,15 @@
 //
 // 环境变量：
 //   SOURCE_KEY           ed25519 私钥（pem）；给了就顺带签名 source.json
-//   SOURCE_BASE_URL      覆盖 main.yaml 的 source.base_url
+//   SOURCE_VERSION       覆盖版本（默认取 git tag，去掉 v 前缀）
+//   SOURCE_BASE_URL      覆盖制品地址（默认由仓库 + tag 推成 Releases 地址）
 //   SOURCE_DATE_EPOCH    固定时间戳，让制品字节可复现
 
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as esbuild from 'esbuild';
 import YAML from 'yaml';
@@ -149,6 +151,48 @@ function canonical(value) {
 
 // ---------- 清单 ----------
 
+function git(args) {
+  try {
+    return execFileSync('git', args, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * 发布地址与版本从「git tag + 仓库」推出来，不在 main.yaml 里手写：
+ *   https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
+ * 没打 tag（本地构建）时 base 为空，清单里的 url 写相对路径，发布时才有绝对地址。
+ */
+function remoteRepo() {
+  const url = git(['remote', 'get-url', 'origin']);
+  if (!url) return null;
+  const m =
+    url.match(/^[a-z+]+:\/\/([^/]+)\/(.+?)(?:\.git)?$/i) ||
+    url.match(/^[\w.-]+@([^:]+):(.+?)(?:\.git)?$/);
+  return m ? { server: `https://${m[1]}`, repo: m[2].replace(/\/+$/, '') } : null;
+}
+
+function resolveRelease() {
+  const remote = remoteRepo();
+  const server = (process.env.GITHUB_SERVER_URL || remote?.server || 'https://github.com').replace(
+    /\/+$/,
+    '',
+  );
+  const repo = process.env.GITHUB_REPOSITORY || remote?.repo || '';
+  // CI 里 tag 触发的构建自带 ref；本地就问 git
+  const tag =
+    process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME
+      ? process.env.GITHUB_REF_NAME
+      : git(['describe', '--tags', '--exact-match', 'HEAD']);
+  const base =
+    process.env.SOURCE_BASE_URL ||
+    (repo && tag ? `${server}/${repo}/releases/download/${tag}` : '');
+  return { tag, version: tag.replace(/^v(?=\d)/, ''), base: base.replace(/\/+$/, '') };
+}
+
 function loadSource() {
   if (!fs.existsSync(MAIN_YAML)) {
     die(`缺 main.yaml：源的配置（source: 段）要写在仓库根目录`);
@@ -160,13 +204,15 @@ function loadSource() {
     die('main.yaml 的 source.namespaces 至少要有一个前缀');
   }
   const runtime = source.runtime ?? {};
+  const release = resolveRelease();
   return {
     doc,
+    release,
     source: {
       ...source,
-      base_url: process.env.SOURCE_BASE_URL || source.base_url || 'https://example.invalid',
-      // CI 用 tag 发布时用它覆盖：SOURCE_VERSION=1.2.3
-      version: process.env.SOURCE_VERSION || source.version || '0.1.0',
+      // 制品地址由仓库 + tag 推出来，main.yaml 不再写 base_url
+      base_url: release.base,
+      version: process.env.SOURCE_VERSION || release.version || source.version || '0.1.0',
       min_client: runtime.min_client || source.min_client || '1.0.0',
       runtime: {
         engine: runtime.engine || 'quickjs',
@@ -339,9 +385,9 @@ async function buildPlugin(dirName, source) {
       package_sha256: packageSha,
       size: fs.statSync(artifact).size,
       files: fileEntries,
-      // base_url 就是放 zip 的目录：静态托管写 .../artifacts，GitHub Releases
-      // 写 .../releases/download/<tag>
-      url: `${String(source.base_url).replace(/\/+$/, '')}/${artifactName}`,
+      // base_url 来自 resolveRelease()：打了 tag 就是 Releases 的资产地址，
+      // 没打 tag 就写相对路径（清单里能看出"这份还没发"）
+      url: source.base_url ? `${source.base_url}/${artifactName}` : `artifacts/${artifactName}`,
     },
   };
 }
@@ -426,7 +472,13 @@ function signSource() {
 
 // ---------- 入口 ----------
 
-const { doc, source } = loadSource();
+const { doc, source, release } = loadSource();
+
+if (release.base) {
+  console.log(`发布地址：${release.base}（tag ${release.tag}）`);
+} else {
+  console.log('提示：当前不是 tag，清单里的 url 是相对路径 artifacts/…；打 tag 后由 CI 生成绝对地址');
+}
 
 if (signOnly) {
   signSource();

@@ -18,10 +18,10 @@ source:
   author: yourname
   license: MIT
 
-  # 放 zip 的目录。默认值是 GitHub Releases：
-  #   https://github.com/<你>/<仓库>/releases/download/<tag>
-  # 自己托管就写成 https://your.host/pkgs
-  base_url: https://example.invalid/pkgs
+  # 制品地址不写在这里：构建时由「仓库 + git tag」推成
+  #   https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
+  # 本地没打 tag 时清单里的 url 是相对路径 artifacts/…，发布后才是绝对地址。
+  # 不用 GitHub Releases 托管时，用 SOURCE_BASE_URL 指到自己的目录。
 
   # 你拥有的命名空间（插件 id 的前缀）。不在这个列表里构建会直接失败。
   namespaces: [ youralias ]
@@ -57,4 +57,4 @@ skills:
       - path: main.js
         sha256: e6ebfa39824a2d952a25258b2d3429cf001dbe5c88b4794dc745b1f9da4938c2
         size: 1231
-    url: https://example.invalid/pkgs/youralias-hello-0.1.0.zip
+    url: artifacts/youralias-hello-0.1.0.zip

@@ -42,8 +42,6 @@ jobs:
 
           export SOURCE_VERSION="$version"
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          # 制品就挂在这次 Release 下，清单里的 url 直接指到资产地址
-          export SOURCE_BASE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
 
           if [ -n "${SOURCE_KEY_PEM:-}" ]; then
             umask 077

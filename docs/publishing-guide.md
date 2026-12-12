@@ -106,6 +106,30 @@ base64 -w0 sig.bin
 `SOURCE_KEY=<私钥.pem>` 就产出签名的 `dist/source.json`，并把公钥写成
 `dist/source-public.pem` 供公示。上面的 openssl 步骤是等价的手工做法，用来核对。
 
+### 2.4 订阅地址：清单用 `latest`，包用 tag
+
+给用户的地址是**清单**的地址：
+
+```
+https://github.com/<owner>/<repo>/releases/latest/download/source.json
+```
+
+`latest` 是稳定别名，总指向最新的正式 Release。清单会随发布变化（加包、升版本、
+吊销），用 `latest` 是对的。
+
+**包地址必须钉住 tag**：
+
+```
+https://github.com/<owner>/<repo>/releases/download/<tag>/<ns>-<名字>-<版本>.zip
+```
+
+因为 §3.3 的版本不可变：同一 `(id, version)` 的内容必须永远一样。如果包也走
+`latest`，同一个版本号在不同时间可能取到不同字节，客户端会判成"同版本被换过"，把
+整个源标风险。
+
+想冻结一个源，订阅 `releases/download/<tag>/source.json`。自定义托管时用
+`SOURCE_SUBSCRIBE_URL` 与 `SOURCE_BASE_URL` 分别指定清单与包的地址。
+
 ---
 
 ## 3. 发布一个包

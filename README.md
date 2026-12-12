@@ -63,6 +63,29 @@ SOURCE_KEY=./source-private.pem npm run build
 指向的位置即可。用户订阅时核对的就是 `source.json` 里的
 `key_fingerprint`（= 公钥 DER 的 SHA-256）。
 
+### 订阅地址
+
+给用户的地址是**清单**的地址，不是包的地址：
+
+```
+https://github.com/<owner>/<repo>/releases/latest/download/source.json
+```
+
+`latest` 是 GitHub 的稳定别名，永远指向最新的正式 Release。清单本来就是会变的（加包、
+升版本），所以这里用 `latest` 没问题；构建时会把它打印出来。
+
+**包不能用 `latest`。** 清单里每个包的 `url` 钉在具体 tag 上：
+
+```
+https://github.com/<owner>/<repo>/releases/download/v1.2.3/youralias-hello-1.2.3.zip
+```
+
+因为版本不可变：同一 `(id, version)` 的内容必须永远一样。包也走 `latest` 的话，同
+一个版本号在不同时间可能拉到不同字节，客户端会判定"同版本被换过"，把整个源标风险。
+
+想冻结一个源（不再接受更新），订阅 `releases/download/<tag>/source.json` 即可。
+不用 GitHub Releases 托管时，构建时给 `SOURCE_SUBSCRIBE_URL`。
+
 ---
 
 ## 目录

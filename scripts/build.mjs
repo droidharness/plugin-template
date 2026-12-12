@@ -190,7 +190,17 @@ function resolveRelease() {
   const base =
     process.env.SOURCE_BASE_URL ||
     (repo && tag ? `${server}/${repo}/releases/download/${tag}` : '');
-  return { tag, version: tag.replace(/^v(?=\d)/, ''), base: base.replace(/\/+$/, '') };
+  // 订阅地址（用户在客户端里填的那个）：清单是可变的，走 latest；
+  // 包是不可变的，必须钉在 tag 上（见上面的 base）。
+  const feedUrl =
+    process.env.SOURCE_SUBSCRIBE_URL ||
+    (repo ? `${server}/${repo}/releases/latest/download/source.json` : '');
+  return {
+    tag,
+    version: tag.replace(/^v(?=\d)/, ''),
+    base: base.replace(/\/+$/, ''),
+    feedUrl,
+  };
 }
 
 function loadSource() {
@@ -478,6 +488,9 @@ if (release.base) {
   console.log(`发布地址：${release.base}（tag ${release.tag}）`);
 } else {
   console.log('提示：当前不是 tag，清单里的 url 是相对路径 artifacts/…；打 tag 后由 CI 生成绝对地址');
+}
+if (release.feedUrl) {
+  console.log(`订阅地址：${release.feedUrl}`);
 }
 
 if (signOnly) {

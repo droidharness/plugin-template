@@ -64,7 +64,7 @@ openssl pkey -pubin -in source-public.pem -outform DER | sha256sum
 }
 ```
 
-字段的机器可读定义在 `../../android/docs/schemas/source.schema.json`。这份 JSON 由构
+字段的机器可读定义在 `https://github.com/droidharness/android/blob/main/docs/schemas/source.schema.json`。这份 JSON 由构
 建生成，你手写的是它的 YAML 形态 `main.yaml`（`source:` 段手写，`skills:` 段构建
 回写）。官方源与模板仓库的 `scripts/build.mjs` 都按同一套规则生成。
 
